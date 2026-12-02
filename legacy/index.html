@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>pi-durable agent</title>
+<style>
+	:root {
+		--bg: #0f1115;
+		--panel: #161a22;
+		--border: #262c38;
+		--text: #e6e9ef;
+		--muted: #8b93a5;
+		--accent: #5b9dff;
+		--user: #1d2b45;
+	}
+	* { box-sizing: border-box; }
+	html, body { height: 100%; margin: 0; }
+	body {
+		background: var(--bg);
+		color: var(--text);
+		font: 15px/1.55 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Noto Sans SC", sans-serif;
+		display: flex;
+		flex-direction: column;
+	}
+	header {
+		padding: 10px 16px;
+		border-bottom: 1px solid var(--border);
+		background: var(--panel);
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+	header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+	header .sub { color: var(--muted); font-size: 12px; }
+	#status { margin-left: auto; font-size: 12px; color: var(--muted); }
+	#status.busy { color: #e8b34b; }
+	#chat {
+		flex: 1;
+		overflow-y: auto;
+		padding: 16px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		max-width: 900px;
+		width: 100%;
+		margin: 0 auto;
+	}
+	.msg { border-radius: 10px; padding: 10px 14px; max-width: 85%; white-space: pre-wrap; word-break: break-word; }
+	.msg.user { background: var(--user); align-self: flex-end; }
+	.msg.assistant { background: var(--panel); border: 1px solid var(--border); align-self: stretch; max-width: 100%; }
+	.msg.tool {
+		background: transparent;
+		border: 1px dashed var(--border);
+		color: var(--muted);
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 12px;
+		align-self: stretch;
+		max-width: 100%;
+	}
+	.msg.tool summary { cursor: pointer; color: #9fc1ff; }
+	.msg.error { background: #3a1d1d; border: 1px solid #6b3030; align-self: stretch; max-width: 100%; }
+	.tc { color: #7ea6e8; font-size: 12px; margin: 2px 0; }
+	#composer {
+		border-top: 1px solid var(--border);
+		background: var(--panel);
+		padding: 10px 16px;
+	}
+	#composer form {
+		display: flex;
+		gap: 10px;
+		max-width: 900px;
+		margin: 0 auto;
+	}
+	#input {
+		flex: 1;
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		color: var(--text);
+		padding: 10px 12px;
+		font: inherit;
+		resize: none;
+	}
+	#input:focus { outline: 1px solid var(--accent); }
+	button {
+		background: var(--accent);
+		color: #0b1220;
+		border: 0;
+		border-radius: 8px;
+		padding: 0 18px;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	button:disabled { opacity: 0.5; cursor: default; }
+</style>
+</head>
+<body>
+<header>
+	<h1>pi-durable agent</h1>
+	<span class="sub">durable harness · Kimi K3.1 Pro · read/write/edit/bash</span>
+	<span id="status">connecting…</span>
+</header>
+<div id="chat"></div>
+<div id="composer">
+	<form id="form">
+		<textarea id="input" rows="2" placeholder="Ask the agent anything… (Enter to send, Shift+Enter for newline)"></textarea>
+		<button id="send" type="submit">Send</button>
+	</form>
+</div>
+<script>
+const params = new URLSearchParams(location.search);
+let token = params.get("token") || localStorage.getItem("pi_token") || "";
+if (token) localStorage.setItem("pi_token", token);
+const authHeaders = () => token ? { authorization: "Bearer " + token } : {};
+
+const chat = document.getElementById("chat");
+const statusEl = document.getElementById("status");
+const input = document.getElementById("input");
+const form = document.getElementById("form");
+const sendBtn = document.getElementById("send");
+const rendered = new Set();
+let streamingEl = null;
+
+function scrollBottom() { chat.scrollTop = chat.scrollHeight; }
+
+function addMsg(cls, text, id) {
+	const div = document.createElement("div");
+	div.className = "msg " + cls;
+	if (id) { div.dataset.id = id; rendered.add(String(id)); }
+	div.textContent = text;
+	chat.appendChild(div);
+	scrollBottom();
+	return div;
+}
+
+function setBusy(busy) {
+	statusEl.textContent = busy ? "agent is working…" : "connected";
+	statusEl.className = busy ? "busy" : "";
+	sendBtn.disabled = busy;
+}
+
+async function loadHistory() {
+	const res = await fetch("/api/history", { headers: authHeaders() });
+	if (!res.ok) return;
+	const { items } = await res.json();
+	chat.innerHTML = "";
+	rendered.clear();
+	for (const item of items) renderEntry(item);
+}
+
+function renderEntry(item) {
+	if (item.id && rendered.has(String(item.id))) return;
+	if (item.role === "user") addMsg("user", item.content, item.id);
+	else if (item.role === "assistant") {
+		const el = addMsg("assistant", item.content || "", item.id);
+		for (const tc of item.toolCalls || []) {
+			const line = document.createElement("div");
+			line.className = "tc";
+			line.textContent = "⚙ " + tc.name + " " + JSON.stringify(tc.arguments);
+			el.appendChild(line);
+		}
+	} else if (item.role === "tool") {
+		const el = document.createElement("div");
+		el.className = "msg tool";
+		if (item.id) { el.dataset.id = item.id; rendered.add(String(item.id)); }
+		const summary = document.createElement("summary");
+		summary.textContent = "🔧 " + item.toolName;
+		const pre = document.createElement("pre");
+		pre.style.whiteSpace = "pre-wrap";
+		pre.style.margin = "6px 0 0";
+		pre.textContent = (item.content || "").slice(0, 4000);
+		const det = document.createElement("details");
+		det.appendChild(summary);
+		det.appendChild(pre);
+		el.appendChild(det);
+		chat.appendChild(el);
+		scrollBottom();
+	}
+}
+
+// SSE stream
+const es = new EventSource("/api/stream?token=" + encodeURIComponent(token));
+es.onopen = () => { statusEl.textContent = "connected"; loadHistory(); };
+es.onerror = () => { statusEl.textContent = "disconnected — retrying…"; statusEl.className = "busy"; };
+es.onmessage = (e) => {
+	let ev;
+	try { ev = JSON.parse(e.data); } catch { return; }
+	if (ev.type === "live") {
+		setBusy(true);
+		if (!streamingEl || !streamingEl.isConnected) {
+			streamingEl = document.createElement("div");
+			streamingEl.className = "msg assistant";
+			chat.appendChild(streamingEl);
+		}
+		streamingEl.textContent = ev.text;
+		scrollBottom();
+	} else if (ev.type === "user") {
+		renderEntry({ id: ev.id, role: "user", content: ev.content });
+	} else if (ev.type === "assistant") {
+		if (streamingEl && streamingEl.isConnected) streamingEl.remove();
+		streamingEl = null;
+		renderEntry({ id: ev.id, role: "assistant", content: ev.text, toolCalls: ev.toolCalls });
+		setBusy(false);
+	} else if (ev.type === "tool-result") {
+		renderEntry({ id: ev.id, role: "tool", toolName: ev.toolName, content: ev.text });
+	} else if (ev.type === "error") {
+		addMsg("error", "⚠ " + ev.message);
+		setBusy(false);
+	}
+};
+
+form.addEventListener("submit", async (e) => {
+	e.preventDefault();
+	const content = input.value.trim();
+	if (!content) return;
+	input.value = "";
+	addMsg("user", content);
+	setBusy(true);
+	try {
+		const res = await fetch("/api/chat", {
+			method: "POST",
+			headers: { "content-type": "application/json", ...authHeaders() },
+			body: JSON.stringify({ content }),
+		});
+		if (!res.ok) {
+			const err = await res.json().catch(() => ({}));
+			addMsg("error", "⚠ " + (err.error || res.statusText));
+			setBusy(false);
+		}
+	} catch (err) {
+		addMsg("error", "⚠ " + err.message);
+		setBusy(false);
+	}
+});
+
+input.addEventListener("keydown", (e) => {
+	if (e.key === "Enter" && !e.shiftKey) {
+		e.preventDefault();
+		form.requestSubmit();
+	}
+});
+</script>
+</body>
+</html>

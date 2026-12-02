@@ -1,0 +1,15 @@
+# secrets & runtime data
+.env
+data/
+workspaces/
+workspace/
+*.log
+
+# deps & build
+node_modules/
+web/node_modules/
+web/dist/
+
+# misc
+.DS_Store
+nohup.out
