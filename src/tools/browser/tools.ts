@@ -24,6 +24,16 @@ export function createBrowserTools() {
         const sid = getSessionId(api);
         const held = await guardHeld(sid);
         if (held) return { output: [{ type: "text", text: held }], isError: true };
+        // SSRF guard: block internal/link-local/metadata IPs
+        try {
+          const parsed = new URL(url);
+          const hostname = parsed.hostname;
+          if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" ||
+              hostname.startsWith("10.") || hostname.startsWith("192.168.") || hostname.startsWith("172.") ||
+              hostname.startsWith("169.254.") || hostname === "0.0.0.0") {
+            return { output: [{ type: "text", text: "SSRF blocked: internal addresses not allowed" }], isError: true };
+          }
+        } catch {}
         try {
           const { page } = await getBrowser(sid);
           await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
