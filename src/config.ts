@@ -16,9 +16,9 @@ if (existsSync(envFile)) {
 
 export const config = {
 	root,
-	port: Number(process.env.PORT || 4174),
+	port: Number(process.env.PORT || 4173),
 	// Phase 1 dev database; the legacy server keeps data/agent.db exclusively until the Phase 2 switch.
-	dbPath: process.env.AGENT_DB || path.join(root, "data", "agent-dev.db"),
+	dbPath: process.env.AGENT_DB || path.join(root, "data", "agent.db"),
 	tokenFile: path.join(root, "data", "access-token"),
 	workspacesDir: path.join(root, "workspaces"),
 	legacyWorkspace: path.join(root, "workspace"),

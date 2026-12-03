@@ -10,7 +10,7 @@ import { checkAuth, loadToken, rotateToken } from "./gateway/auth.ts";
 import { handleEventsSync } from "./gateway/sse.ts";
 import { handleSessions } from "./gateway/routes/sessions.ts";
 
-const publicDir = path.join(config.root, "public");
+const publicDir = path.join(config.root, "web", "dist");
 
 async function main(): Promise<void> {
 	loadToken();

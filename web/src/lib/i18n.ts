@@ -1,0 +1,68 @@
+// Bilingual dictionary — Chinese default, English toggle.
+const dict = {
+  zh: {
+    appName: "Agent 工作台",
+    newSession: "新建会话",
+    sessions: "会话",
+    settings: "设置",
+    tasks: "任务",
+    send: "发送",
+    stop: "停止",
+    pause: "暂停",
+    resume: "继续",
+    inputPlaceholder: "输入消息…（Enter 发送，Shift+Enter 换行）",
+    working: "执行中…",
+    connected: "已连接",
+    disconnected: "连接断开",
+    cancel: "取消",
+    archive: "归档",
+    unarchive: "取消归档",
+    rename: "重命名",
+    delete: "删除",
+    language: "语言",
+    theme: "主题",
+    dark: "深色",
+    light: "浅色",
+    permissionTier: "权限级别",
+    model: "模型",
+    workspace: "工作区",
+    history: "历史",
+    close: "关闭",
+  },
+  en: {
+    appName: "Agent Workbench",
+    newSession: "New Session",
+    sessions: "Sessions",
+    settings: "Settings",
+    tasks: "Tasks",
+    send: "Send",
+    stop: "Stop",
+    pause: "Pause",
+    resume: "Resume",
+    inputPlaceholder: "Type a message… (Enter to send, Shift+Enter for newline)",
+    working: "Working…",
+    connected: "Connected",
+    disconnected: "Disconnected",
+    cancel: "Cancel",
+    archive: "Archive",
+    unarchive: "Unarchive",
+    rename: "Rename",
+    delete: "Delete",
+    language: "Language",
+    theme: "Theme",
+    dark: "Dark",
+    light: "Light",
+    permissionTier: "Permission Tier",
+    model: "Model",
+    workspace: "Workspace",
+    history: "History",
+    close: "Close",
+  },
+} as const;
+
+export type Lang = "zh" | "en";
+export type TranslationKey = keyof (typeof dict)["zh"];
+
+export function t(lang: Lang, key: TranslationKey): string {
+  return dict[lang][key] ?? key;
+}
