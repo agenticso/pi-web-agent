@@ -45,7 +45,12 @@ export class SessionManager {
 	#watchHandles = new Map<string, { stop: () => Promise<void> }>();
 	#booting = true;
 
-	constructor(harness: Harness) {
+	constructor(harness?: Harness) {
+		this.#harness = harness!;
+	}
+
+	/** Wire the harness after construction (the gate needs the manager first). */
+	setHarness(harness: Harness): void {
 		this.#harness = harness;
 	}
 

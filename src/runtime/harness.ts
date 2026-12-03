@@ -48,9 +48,10 @@ function kimiProvider() {
 	});
 }
 
-export function buildRegistry(): ReturnType<typeof createRegistry> {
+export function buildRegistry(approvalGate?: ReturnType<typeof defineExtension>): ReturnType<typeof createRegistry> {
 	const registry = createRegistry();
 	registry.install(CodingTools);
+	if (approvalGate) registry.install(approvalGate);
 	registry.install(
 		defineExtension({
 			name: "platform-prompt",
@@ -72,7 +73,7 @@ export function buildRegistry(): ReturnType<typeof createRegistry> {
 	return registry;
 }
 
-export async function openHarness(): Promise<Harness> {
+export async function openHarness(approvalGate?: ReturnType<typeof defineExtension>): Promise<Harness> {
 	const storage = await openNodeSqliteStorage(config.dbPath);
 	const models = createModels();
 	models.setProvider(kimiProvider());
@@ -80,7 +81,7 @@ export async function openHarness(): Promise<Harness> {
 		storage,
 		{
 			models,
-			registry: buildRegistry(),
+			registry: buildRegistry(approvalGate),
 			env: (target): ExecutionEnv | undefined => {
 				const cwd = target.cwd;
 				return cwd ? new NodeExecutionEnv({ cwd }) : undefined;

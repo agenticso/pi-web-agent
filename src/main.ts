@@ -6,18 +6,22 @@ import { config } from "./config.ts";
 import { context, openHarness } from "./runtime/harness.ts";
 import { SessionManager } from "./runtime/sessions.ts";
 import { bus } from "./runtime/events.ts";
+import { buildApprovalGate, pendingApprovals, ApprovalSignal } from "./runtime/approvals.ts";
 import { checkAuth, loadToken, rotateToken } from "./gateway/auth.ts";
 import { handleEventsSync } from "./gateway/sse.ts";
 import { handleSessions } from "./gateway/routes/sessions.ts";
+import { handleApprovals } from "./gateway/routes/approvals.ts";
 
 const publicDir = path.join(config.root, "web", "dist");
 
 async function main(): Promise<void> {
 	loadToken();
-	const harness = await openHarness();
+	const sessions = new SessionManager();
+	const approvalGate = buildApprovalGate(sessions);
+	const harness = await openHarness(approvalGate);
+	sessions.setHarness(harness);
 	bus.attachHarness(harness);
 	await bus.init(harness);
-	const sessions = new SessionManager(harness);
 	await sessions.init();
 
 	// Task graph → event bus (task center / observability in later phases).
@@ -84,6 +88,9 @@ async function main(): Promise<void> {
 			const parts = pathname.split("/").filter(Boolean);
 			if (parts[0] === "api" && parts[1] === "sessions") {
 				if (await handleSessions(req, res, parts, sessions)) return;
+			}
+			if (parts[0] === "api" && parts[1] === "approvals") {
+				if (await handleApprovals(req, res, parts, harness)) return;
 			}
 			res.writeHead(404, { "content-type": "application/json" });
 			res.end(JSON.stringify({ error: "not found" }));

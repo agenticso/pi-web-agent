@@ -6,6 +6,7 @@ import { connectSSE, fetchSessions, createSession, fetchHistory, sendChat } from
 import SessionList from "./SessionList";
 import Timeline from "./Timeline";
 import Composer from "./Composer";
+import ApprovalPanel from "./ApprovalPanel";
 
 export default function Shell() {
   const lang = useApp((s) => s.lang);
@@ -211,6 +212,7 @@ export default function Shell() {
         </div>
       </header>
 
+      <ApprovalPanel />
       {/* Main content */}
       <div className="flex-1 overflow-hidden">
         <PanelGroup direction="horizontal">
