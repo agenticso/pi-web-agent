@@ -1,0 +1,15 @@
+[Unit]
+Description=pi-web-agent platform server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/data/workspace/pi-web-agent
+ExecStart=/usr/bin/node --experimental-strip-types /data/workspace/pi-web-agent/src/main.ts
+Restart=always
+RestartSec=2
+StandardOutput=append:/data/workspace/pi-web-agent/logs/platform.log
+StandardError=append:/data/workspace/pi-web-agent/logs/platform.log
+
+[Install]
+WantedBy=default.target
