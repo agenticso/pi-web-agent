@@ -14,6 +14,8 @@ import { handleApprovals } from "./gateway/routes/approvals.ts";
 import { handleFiles } from "./gateway/routes/files.ts";
 import { handleTerminal } from "./gateway/routes/terminal.ts";
 import { handleMcp } from "./tools/mcp/route.ts";
+import { handleJobs } from "./gateway/routes/jobs.ts";
+import { Scheduler } from "./runtime/scheduler.ts";
 
 const publicDir = path.join(config.root, "web", "dist");
 
@@ -26,6 +28,8 @@ async function main(): Promise<void> {
 	bus.attachHarness(harness);
 	await bus.init(harness);
 	await sessions.init();
+	const scheduler = new Scheduler(harness, sessions);
+	scheduler.start();
 
 	// Task graph → event bus (task center / observability in later phases).
 	type GraphNode = {
@@ -103,6 +107,9 @@ async function main(): Promise<void> {
 			}
 			if (parts[0] === "api" && parts[1] === "mcp") {
 				if (await handleMcp(req, res, parts)) return;
+			}
+			if (parts[0] === "api" && parts[1] === "jobs") {
+				if (await handleJobs(req, res, parts, scheduler)) return;
 			}
 			res.writeHead(404, { "content-type": "application/json" });
 			res.end(JSON.stringify({ error: "not found" }));
