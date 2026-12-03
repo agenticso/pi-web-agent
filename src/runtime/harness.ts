@@ -13,6 +13,7 @@ import {
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
+import { createWebSearchTool } from "../tools/web_search.ts";
 import { config } from "../config.ts";
 
 export const context = BACKGROUND_CONTEXT;
@@ -51,6 +52,7 @@ function kimiProvider() {
 export function buildRegistry(approvalGate?: ReturnType<typeof defineExtension>): ReturnType<typeof createRegistry> {
 	const registry = createRegistry();
 	registry.install(CodingTools);
+	registry.install(defineExtension({ name: "web-tools", tools: [createWebSearchTool()] }));
 	if (approvalGate) registry.install(approvalGate);
 	registry.install(
 		defineExtension({
