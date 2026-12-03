@@ -14,6 +14,7 @@ import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { createWebSearchTool } from "../tools/web_search.ts";
+import { createBrowserTools } from "../tools/browser/tools.ts";
 import { config } from "../config.ts";
 
 export const context = BACKGROUND_CONTEXT;
@@ -53,6 +54,7 @@ export function buildRegistry(approvalGate?: ReturnType<typeof defineExtension>)
 	const registry = createRegistry();
 	registry.install(CodingTools);
 	registry.install(defineExtension({ name: "web-tools", tools: [createWebSearchTool()] }));
+	registry.install(defineExtension({ name: "browser-tools", tools: createBrowserTools() }));
 	if (approvalGate) registry.install(approvalGate);
 	registry.install(
 		defineExtension({

@@ -8,6 +8,7 @@ import Timeline from "./Timeline";
 import Composer from "./Composer";
 import ApprovalPanel from "./ApprovalPanel";
 import Terminal from "./Terminal";
+import Browser from "./Browser";
 
 export default function Shell() {
   const lang = useApp((s) => s.lang);
@@ -251,7 +252,7 @@ export default function Shell() {
               <Panel defaultSize={30} minSize={20} maxSize={50}>
                 <div className="h-full flex flex-col" style={{ background: "var(--panel)" }}>
                   <div className="flex border-b" style={{ borderColor: "var(--border)" }}>
-                    {(["terminal", "tasks"] as const).map((tab) => (
+                    {(["terminal", "browser", "tasks"] as const).map((tab) => (
                       <button
                         key={tab}
                         onClick={() => setRightTab(tab)}
@@ -261,12 +262,12 @@ export default function Shell() {
                           borderBottom: rightTab === tab ? "2px solid var(--accent)" : "none",
                         }}
                       >
-                        {tab === "terminal" ? "Terminal" : t(lang, "tasks")}
+                        {tab === "terminal" ? "Terminal" : tab === "browser" ? "Browser" : t(lang, "tasks")}
                       </button>
                     ))}
                   </div>
                   <div className="flex-1 overflow-hidden">
-                    {rightTab === "terminal" ? <Terminal /> : (
+                    {rightTab === "terminal" ? <Terminal /> : rightTab === "browser" ? <Browser /> : (
                       <div className="h-full flex items-center justify-center text-sm" style={{ color: "var(--muted)" }}>
                         Task Center (Phase 8)
                       </div>
