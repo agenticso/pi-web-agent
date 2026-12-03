@@ -7,6 +7,7 @@ import SessionList from "./SessionList";
 import Timeline from "./Timeline";
 import Composer from "./Composer";
 import ApprovalPanel from "./ApprovalPanel";
+import Terminal from "./Terminal";
 
 export default function Shell() {
   const lang = useApp((s) => s.lang);
@@ -28,6 +29,7 @@ export default function Shell() {
 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
+  const [rightTab, setRightTab] = useState<"terminal" | "tasks">("terminal");
 
   // Load sessions on mount
   useEffect(() => {
@@ -203,6 +205,13 @@ export default function Shell() {
             <option value="en">EN</option>
           </select>
           <button
+            onClick={() => setRightOpen(!rightOpen)}
+            className="text-xs p-1 rounded"
+            style={{ color: "var(--muted)" }}
+          >
+            {rightOpen ? "→" : "←"}
+          </button>
+          <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="text-xs p-1 rounded"
             style={{ color: "var(--muted)" }}
@@ -239,12 +248,30 @@ export default function Shell() {
                 className="w-0.5 hover:bg-indigo-500 transition-colors"
                 style={{ background: "var(--border)" }}
               />
-              <Panel defaultSize={25} minSize={15} maxSize={40}>
-                <div
-                  className="h-full flex items-center justify-center text-sm"
-                  style={{ color: "var(--muted)", background: "var(--panel)" }}
-                >
-                  {t(lang, "tasks")} / {t(lang, "workspace")}
+              <Panel defaultSize={30} minSize={20} maxSize={50}>
+                <div className="h-full flex flex-col" style={{ background: "var(--panel)" }}>
+                  <div className="flex border-b" style={{ borderColor: "var(--border)" }}>
+                    {(["terminal", "tasks"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        onClick={() => setRightTab(tab)}
+                        className="px-4 py-2 text-xs font-medium"
+                        style={{
+                          color: rightTab === tab ? "var(--accent)" : "var(--muted)",
+                          borderBottom: rightTab === tab ? "2px solid var(--accent)" : "none",
+                        }}
+                      >
+                        {tab === "terminal" ? "Terminal" : t(lang, "tasks")}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex-1 overflow-hidden">
+                    {rightTab === "terminal" ? <Terminal /> : (
+                      <div className="h-full flex items-center justify-center text-sm" style={{ color: "var(--muted)" }}>
+                        Task Center (Phase 8)
+                      </div>
+                    )}
+                  </div>
                 </div>
               </Panel>
             </>

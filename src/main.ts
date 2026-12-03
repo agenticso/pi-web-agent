@@ -12,6 +12,7 @@ import { handleEventsSync } from "./gateway/sse.ts";
 import { handleSessions } from "./gateway/routes/sessions.ts";
 import { handleApprovals } from "./gateway/routes/approvals.ts";
 import { handleFiles } from "./gateway/routes/files.ts";
+import { handleTerminal } from "./gateway/routes/terminal.ts";
 
 const publicDir = path.join(config.root, "web", "dist");
 
@@ -95,6 +96,9 @@ async function main(): Promise<void> {
 			}
 			if (parts[0] === "api" && parts[1] === "sessions" && (parts[3] === "files" || parts[3] === "file")) {
 				if (await handleFiles(req, res, parts, sessions)) return;
+			}
+			if (parts[0] === "api" && parts[1] === "sessions" && parts[3] === "terminals") {
+				if (await handleTerminal(req, res, parts, sessions)) return;
 			}
 			res.writeHead(404, { "content-type": "application/json" });
 			res.end(JSON.stringify({ error: "not found" }));
