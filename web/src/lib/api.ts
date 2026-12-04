@@ -74,7 +74,13 @@ export function connectSSE(
 
   const connect = () => {
     if (stopped) return;
-    const url = sessionId ? `/api/events?sessionId=${sessionId}` : "/api/events";
+    const token = useApp.getState().token;
+    const qs = new URLSearchParams();
+    if (sessionId) qs.set("sessionId", sessionId);
+    // EventSource cannot send Authorization headers; pass the token as a query param
+    // (accepted by the server, logged as the deprecated-but-supported path).
+    if (token) qs.set("token", token);
+    const url = `/api/events?${qs.toString()}`;
     es = new EventSource(url);
     es.onopen = () => onConnected();
     es.onerror = () => {

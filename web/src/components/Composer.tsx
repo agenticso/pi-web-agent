@@ -5,7 +5,7 @@ import { t } from "../lib/i18n";
 export default function Composer({ onSend }: { onSend: (content: string) => void }) {
   const lang = useApp((s) => s.lang);
   const activeSessionId = useApp((s) => s.activeSessionId);
-  const isWorking = useApp((s) => (s.activeSessionId ? s.isWorking[s.activeSessionId] || false : false));
+  const isWorking = useApp((s) => (s.activeSessionId ? s.isWorking[s.activeSessionId] : undefined)) ?? false;
   const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 

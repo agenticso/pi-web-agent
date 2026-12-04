@@ -76,6 +76,27 @@ async function main(): Promise<void> {
 				res.end(JSON.stringify({ ok: true, port: config.port }));
 				return;
 			}
+			// Static build assets carry no Authorization header; serve them without auth.
+			if (pathname.startsWith("/assets/") || pathname === "/favicon.ico") {
+				const filePath = path.join(publicDir, pathname);
+				try {
+					const data = await readFile(filePath);
+					const ext = path.extname(pathname);
+					const mime =
+						ext === ".js" ? "text/javascript" :
+						ext === ".css" ? "text/css" :
+						ext === ".png" ? "image/png" :
+						ext === ".svg" ? "image/svg+xml" :
+						"application/octet-stream";
+					res.writeHead(200, { "content-type": mime, "cache-control": "public, max-age=3600" });
+					res.end(data);
+					return;
+				} catch {
+					res.writeHead(404, { "content-type": "application/json" });
+					res.end(JSON.stringify({ error: "not found" }));
+					return;
+				}
+			}
 			if (!checkAuth(req, url)) {
 				res.writeHead(401, { "content-type": "application/json" });
 				res.end(JSON.stringify({ error: "unauthorized" }));

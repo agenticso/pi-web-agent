@@ -1,13 +1,16 @@
 import { useEffect, useRef } from "react";
-import { useApp } from "../store/app";
+import { useApp, type TimelineItem } from "../store/app";
+
+const EMPTY_ITEMS: TimelineItem[] = [];
 import { t } from "../lib/i18n";
 
 export default function Timeline() {
   const lang = useApp((s) => s.lang);
   const activeSessionId = useApp((s) => s.activeSessionId);
-  const timeline = useApp((s) => (s.activeSessionId ? s.timeline[s.activeSessionId] || [] : []));
-  const liveText = useApp((s) => (s.activeSessionId ? s.liveText[s.activeSessionId] || "" : ""));
-  const isWorking = useApp((s) => (s.activeSessionId ? s.isWorking[s.activeSessionId] || false : false));
+  const timelineRaw = useApp((s) => (s.activeSessionId ? s.timeline[s.activeSessionId] : undefined));
+  const liveText = useApp((s) => (s.activeSessionId ? s.liveText[s.activeSessionId] : undefined));
+  const timeline = timelineRaw ?? EMPTY_ITEMS;
+  const isWorking = useApp((s) => (s.activeSessionId ? s.isWorking[s.activeSessionId] : undefined)) ?? false;
   const sessions = useApp((s) => s.sessions);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -73,7 +76,7 @@ export default function Timeline() {
           )}
         </div>
       ))}
-      {liveText && (
+      {liveText != null && liveText !== "" && (
         <div
           className="px-4 py-3 rounded-lg text-sm whitespace-pre-wrap"
           style={{ background: "var(--panel)", border: "1px solid var(--accent)" }}
